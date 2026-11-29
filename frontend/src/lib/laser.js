@@ -46,11 +46,16 @@ export function createLaserTrails() {
       return trails.size > 0;
     },
 
-    draw(ctx, now, { theme, bounds } = {}) {
+    // Trail points are board coordinates. `view` ({ scale, x, y }) and `dpr`
+    // place them on screen; the trail keeps the same on-screen thickness at
+    // any zoom, and name tags are drawn at normal size.
+    draw(ctx, now, { theme, bounds, view = { scale: 1, x: 0, y: 0 }, dpr = 1 } = {}) {
+      const { scale, x: ox, y: oy } = view;
       ctx.save();
+      ctx.setTransform(dpr * scale, 0, 0, dpr * scale, dpr * ox, dpr * oy);
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
-      ctx.lineWidth = LASER_WIDTH;
+      ctx.lineWidth = LASER_WIDTH / scale;
       for (const { color, points } of trails.values()) {
         ctx.strokeStyle = color;
         ctx.fillStyle = color;
@@ -70,18 +75,21 @@ export function createLaserTrails() {
         const [hx, hy, ht] = points[points.length - 1];
         ctx.globalAlpha = Math.max(0, 1 - (now - ht) / LASER_FADE_MS);
         ctx.beginPath();
-        ctx.arc(hx, hy, LASER_WIDTH, 0, Math.PI * 2);
+        ctx.arc(hx, hy, LASER_WIDTH / scale, 0, Math.PI * 2);
         ctx.fill();
       }
       ctx.restore();
 
-      // Name tags on top, fading with the trail's tip.
+      // Name tags on top (in screen pixels), fading with the trail's tip.
+      ctx.save();
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       for (const { color, label, points } of trails.values()) {
         if (!label) continue;
         const [hx, hy, ht] = points[points.length - 1];
         const alpha = Math.max(0, 1 - (now - ht) / LASER_FADE_MS);
-        drawNameTag(ctx, { name: label, x: hx, y: hy, color, theme, alpha, bounds });
+        drawNameTag(ctx, { name: label, x: hx * scale + ox, y: hy * scale + oy, color, theme, alpha, bounds });
       }
+      ctx.restore();
     },
 
     // Called whenever points are added, so the drawing loop can wake up.

@@ -84,9 +84,10 @@ export function strokesTouchedAlong(strokes, a, b, radius) {
 }
 
 // The top-most line under the point (later lines are drawn on top).
-export function topStrokeAt(strokes, x, y) {
+// `tolerance` is in board units (the canvas passes 6 screen pixels / zoom).
+export function topStrokeAt(strokes, x, y, tolerance = CLICK_TOLERANCE) {
   for (let i = strokes.length - 1; i >= 0; i--) {
-    if (hitStroke(strokes[i], x, y)) return strokes[i];
+    if (hitStroke(strokes[i], x, y, tolerance)) return strokes[i];
   }
   return null;
 }

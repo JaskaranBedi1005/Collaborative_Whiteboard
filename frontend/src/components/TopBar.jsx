@@ -94,7 +94,11 @@ export default function TopBar({
           ) : (
             <span className="presence-dot" aria-hidden="true" />
           )}
-          {statusText(status, onlineCount)}
+          <span className="presence-full">{statusText(status, onlineCount)}</span>
+          {/* Phones: just the icon and the number (the full text stays for screen readers). */}
+          <span className="presence-short" aria-hidden="true">
+            {status === 'online' ? (onlineCount ?? '') : ''}
+          </span>
         </span>
 
         {onToggleTheme && (
