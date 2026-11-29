@@ -3,6 +3,8 @@ import { displayColor } from '../lib/theme.js';
 import {
   EraserIcon,
   LaserIcon,
+  MaximizeIcon,
+  MinimizeIcon,
   PenIcon,
   SelectIcon,
   StrokeEraserIcon,
@@ -35,6 +37,7 @@ export default function ToolDock({
   onUndo,
   onClear,
   theme = 'light',
+  fullscreen,
 }) {
   // Swatches show the colour as it will appear on this board (Ink is light in dark mode).
   const shown = (value) => displayColor(value, theme);
@@ -52,7 +55,7 @@ export default function ToolDock({
 
   return (
     <nav className="dock panel" aria-label="Drawing tools">
-      <div className="dock-group" role="group" aria-label="Tool">
+      <div className="dock-group dock-tools" role="group" aria-label="Tool">
         <button
           type="button"
           className={`tool-button ${tool === 'select' ? 'is-active' : ''}`}
@@ -163,7 +166,7 @@ export default function ToolDock({
 
       <span className="dock-divider" aria-hidden="true" />
 
-      <div className="dock-group" role="group" aria-label="History">
+      <div className="dock-group dock-history" role="group" aria-label="History">
         <button
           type="button"
           className="tool-button"
@@ -183,6 +186,18 @@ export default function ToolDock({
         >
           <TrashIcon />
         </button>
+        {fullscreen?.supported && (
+          <button
+            type="button"
+            className="tool-button"
+            onClick={fullscreen.toggleFullscreen}
+            aria-label={fullscreen.isFullscreen ? 'Exit full screen' : 'Full screen'}
+            aria-pressed={fullscreen.isFullscreen}
+            data-tooltip={fullscreen.isFullscreen ? 'Exit full screen' : 'Full screen'}
+          >
+            {fullscreen.isFullscreen ? <MinimizeIcon /> : <MaximizeIcon />}
+          </button>
+        )}
       </div>
     </nav>
   );

@@ -66,6 +66,24 @@ export const StrokeEraserIcon = (p) => (
   </Icon>
 );
 
+export const MaximizeIcon = (p) => (
+  <Icon {...p}>
+    <path d="M8 3H5a2 2 0 0 0-2 2v3" />
+    <path d="M21 8V5a2 2 0 0 0-2-2h-3" />
+    <path d="M3 16v3a2 2 0 0 0 2 2h3" />
+    <path d="M16 21h3a2 2 0 0 0 2-2v-3" />
+  </Icon>
+);
+
+export const MinimizeIcon = (p) => (
+  <Icon {...p}>
+    <path d="M8 3v3a2 2 0 0 1-2 2H3" />
+    <path d="M21 8h-3a2 2 0 0 1-2-2V3" />
+    <path d="M3 16h3a2 2 0 0 1 2 2v3" />
+    <path d="M16 21v-3a2 2 0 0 1 2-2h3" />
+  </Icon>
+);
+
 export const UndoIcon = (p) => (
   <Icon {...p}>
     <path d="M9 14 4 9l5-5" />
@@ -148,6 +166,23 @@ export const PlusIcon = (p) => (
   <Icon {...p}>
     <path d="M12 5v14" />
     <path d="M5 12h14" />
+  </Icon>
+);
+
+export const MinusIcon = (p) => (
+  <Icon {...p}>
+    <path d="M5 12h14" />
+  </Icon>
+);
+
+// A frame with a small picture inside: "show everything".
+export const FitIcon = (p) => (
+  <Icon {...p}>
+    <path d="M4 8V5a1 1 0 0 1 1-1h3" />
+    <path d="M16 4h3a1 1 0 0 1 1 1v3" />
+    <path d="M20 16v3a1 1 0 0 1-1 1h-3" />
+    <path d="M8 20H5a1 1 0 0 1-1-1v-3" />
+    <rect x="8" y="9" width="8" height="6" rx="1" />
   </Icon>
 );
 

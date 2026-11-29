@@ -8,6 +8,7 @@ import TopBar from './components/TopBar.jsx';
 import Whiteboard from './components/Whiteboard.jsx';
 import { CheckIcon, PenIcon } from './components/icons.jsx';
 import { useBoard } from './hooks/useBoard.js';
+import { useFullscreen } from './hooks/useFullscreen.js';
 import { useRecentBoards } from './hooks/useRecentBoards.js';
 import { useTheme } from './hooks/useTheme.js';
 import { getBoardId } from './lib/boardId.js';
@@ -90,6 +91,7 @@ export default function App() {
     [moveStrokes],
   );
   const { theme, toggleTheme } = useTheme();
+  const fullscreen = useFullscreen();
 
   // Display name shown next to your pen. Asked for on the first visit.
   const [myName, setMyName] = useState(getSavedName);
@@ -134,8 +136,8 @@ export default function App() {
   async function handleSummarize() {
     if (isSummarizing || cooldownRemaining > 0) return;
 
-    const boardEl = document.querySelector('.board');
-    const image = getBoardSnapshot(boardEl, 1024);
+    // The whole board (not just what is on screen), on the current background.
+    const image = getBoardSnapshot({ strokes, boardElement: document.querySelector('.board'), theme });
 
     setIsPanelOpen(true);
     setSummaryError(null);
@@ -288,6 +290,7 @@ export default function App() {
 
       <ToolDock
         theme={theme}
+        fullscreen={fullscreen}
         tool={tool}
         onToolChange={setTool}
         color={color}
