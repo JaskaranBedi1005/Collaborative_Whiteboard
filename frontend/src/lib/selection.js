@@ -51,16 +51,36 @@ function distanceToSegment(px, py, [x0, y0], [x1, y1]) {
   return Math.hypot(px - (x0 + t * dx), py - (y0 + t * dy));
 }
 
-export function hitStroke(stroke, x, y) {
+// `tolerance`: how far from the line still counts (the stroke eraser passes
+// its own radius).
+export function hitStroke(stroke, x, y, tolerance = CLICK_TOLERANCE) {
   if (!isSelectable(stroke)) return false;
-  const reach = (stroke.size ?? 0) / 2 + CLICK_TOLERANCE;
-  if (!pointInBox(x, y, strokeBounds(stroke), CLICK_TOLERANCE)) return false;
+  const reach = (stroke.size ?? 0) / 2 + tolerance;
+  if (!pointInBox(x, y, strokeBounds(stroke), tolerance)) return false;
   const { points } = stroke;
   if (points.length === 1) return Math.hypot(x - points[0][0], y - points[0][1]) <= reach;
   for (let i = 1; i < points.length; i++) {
     if (distanceToSegment(x, y, points[i - 1], points[i]) <= reach) return true;
   }
   return false;
+}
+
+// Stroke eraser: lines touched anywhere along the eraser's path from a to b.
+// A fast drag can jump far between two pointer events, so the path is
+// sampled every half radius instead of only checking where it lands.
+export function strokesTouchedAlong(strokes, a, b, radius) {
+  const steps = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / (radius / 2)));
+  const touched = [];
+  for (const stroke of strokes) {
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps;
+      if (hitStroke(stroke, a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, radius)) {
+        touched.push(stroke);
+        break;
+      }
+    }
+  }
+  return touched;
 }
 
 // The top-most line under the point (later lines are drawn on top).

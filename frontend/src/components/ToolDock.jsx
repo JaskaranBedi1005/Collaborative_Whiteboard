@@ -1,6 +1,14 @@
 import { LASER_COLOR } from '../lib/laser.js';
 import { displayColor } from '../lib/theme.js';
-import { EraserIcon, LaserIcon, PenIcon, SelectIcon, TrashIcon, UndoIcon } from './icons.jsx';
+import {
+  EraserIcon,
+  LaserIcon,
+  PenIcon,
+  SelectIcon,
+  StrokeEraserIcon,
+  TrashIcon,
+  UndoIcon,
+} from './icons.jsx';
 
 export const COLORS = [
   { value: '#1f2937', name: 'Ink' },
@@ -32,12 +40,15 @@ export default function ToolDock({
   const shown = (value) => displayColor(value, theme);
   const isCustomColor = !COLORS.some((c) => c.value === color);
   const isEraser = tool === 'eraser';
+  const isStrokeEraser = tool === 'strokeEraser';
   const isLaser = tool === 'laser';
-  // Colour and size only apply to the pen (the eraser uses size too).
+  // Colour only applies to the pen; size also sets both erasers' reach.
   const showsColor = tool === 'pen';
+  // Matches the stroke eraser's circle on the board (radius max(8, size * 1.5)).
+  const strokeEraserDiameter = Math.max(16, size * 3);
   const previewSize = isLaser
     ? 10
-    : Math.max(4, Math.min(isEraser ? size * 3 : size, MAX_PREVIEW_DOT));
+    : Math.max(4, Math.min(isEraser ? size * 3 : isStrokeEraser ? strokeEraserDiameter : size, MAX_PREVIEW_DOT));
 
   return (
     <nav className="dock panel" aria-label="Drawing tools">
@@ -71,6 +82,16 @@ export default function ToolDock({
           onClick={() => onToolChange('eraser')}
         >
           <EraserIcon />
+        </button>
+        <button
+          type="button"
+          className={`tool-button ${isStrokeEraser ? 'is-active' : ''}`}
+          aria-pressed={isStrokeEraser}
+          aria-label="Stroke eraser"
+          data-tooltip="Stroke eraser: deletes whole lines · Shift+E"
+          onClick={() => onToolChange('strokeEraser')}
+        >
+          <StrokeEraserIcon />
         </button>
         <button
           type="button"
@@ -118,11 +139,11 @@ export default function ToolDock({
       <div className="dock-group size-group">
         <span className="size-preview" aria-hidden="true">
           <span
-            className={isEraser ? 'is-eraser' : isLaser ? 'is-laser' : ''}
+            className={isEraser || isStrokeEraser ? 'is-eraser' : isLaser ? 'is-laser' : ''}
             style={{
               width: previewSize,
               height: previewSize,
-              background: isEraser ? undefined : isLaser ? LASER_COLOR : shown(color),
+              background: isEraser || isStrokeEraser ? undefined : isLaser ? LASER_COLOR : shown(color),
             }}
           />
         </span>

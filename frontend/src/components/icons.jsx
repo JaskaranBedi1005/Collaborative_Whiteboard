@@ -57,6 +57,15 @@ export const LaserIcon = (p) => (
   </Icon>
 );
 
+// A wavy line with a cross: "remove the whole line".
+export const StrokeEraserIcon = (p) => (
+  <Icon {...p}>
+    <path d="M3 15c2-5 4-5 6-1s4 4 6-1" />
+    <path d="m16 4 5 5" />
+    <path d="m21 4-5 5" />
+  </Icon>
+);
+
 export const UndoIcon = (p) => (
   <Icon {...p}>
     <path d="M9 14 4 9l5-5" />
