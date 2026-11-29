@@ -202,7 +202,8 @@ export default function App() {
     showToast('Board cleared for everyone.');
   }
 
-  // Keyboard shortcuts: Ctrl/Cmd+Z undo, V select, P pen, E eraser, L laser,
+  // Keyboard shortcuts: Ctrl/Cmd+Z undo, V select, P pen, E eraser,
+  // Shift+E stroke eraser, L laser,
   // [ and ] brush size; with a selection: Delete/Backspace, Ctrl+A, Escape.
   useEffect(() => {
     function onKeyDown(event) {
@@ -226,7 +227,7 @@ export default function App() {
       } else if (!mod && !event.altKey) {
         if (key === 'v') setTool('select');
         if (key === 'p') setTool('pen');
-        if (key === 'e') setTool('eraser');
+        if (key === 'e') setTool(event.shiftKey ? 'strokeEraser' : 'eraser');
         if (key === 'l') setTool('laser');
         if (key === '[') setSize((s) => Math.max(MIN_SIZE, s - 1));
         if (key === ']') setSize((s) => Math.min(MAX_SIZE, s + 1));
@@ -253,6 +254,7 @@ export default function App() {
         onSelect={setSelectedIds}
         onMoveSelection={handleMoveSelection}
         onDeleteSelection={handleDeleteSelection}
+        onEraseStrokes={deleteStrokes}
       />
 
       {isEmpty && (

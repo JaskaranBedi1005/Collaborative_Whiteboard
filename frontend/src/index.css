@@ -820,6 +820,11 @@ input {
   cursor: default;
 }
 
+/* The stroke eraser draws its own circle; a small crosshair marks the centre. */
+.board-input.tool-strokeEraser {
+  cursor: crosshair;
+}
+
 /* Floating bar above a selection: count + Delete (useful on touch screens). */
 .selection-bar {
   position: absolute;

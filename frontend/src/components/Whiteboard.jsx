@@ -5,6 +5,7 @@ import {
   pointInBox,
   selectionBounds,
   strokesInRect,
+  strokesTouchedAlong,
   topStrokeAt,
   translateStroke,
 } from '../lib/selection';
@@ -27,6 +28,8 @@ const SELECTION_FILL = 'rgba(99, 102, 241, 0.06)';
 const SELECTION_PADDING = 6;
 // A drag shorter than this is a click, not a move or a box.
 const DRAG_THRESHOLD = 3;
+// Smallest reach of the stroke eraser (it grows with the size slider).
+const STROKE_ERASER_MIN_RADIUS = 8;
 
 // Makes the canvas use the screen's real pixel density so lines stay sharp on
 // high-resolution displays, while we keep drawing in normal CSS pixels.
@@ -74,8 +77,18 @@ export default function Whiteboard({
   onSelect,
   onMoveSelection,
   onDeleteSelection,
+  // Stroke eraser: called once per swipe with every line it touched.
+  onEraseStrokes,
 }) {
   const themeRef = useRef(theme);
+  // Stroke eraser: the swipe in progress { last: [x, y], ids: Set } and the
+  // pointer position (for the circle that shows the eraser's reach).
+  const strokeEraseRef = useRef(null);
+  const eraserHoverRef = useRef(null);
+  const sizeValueRef = useRef(size);
+  useEffect(() => {
+    sizeValueRef.current = size;
+  }, [size]);
   // Current selection, and what the pointer is doing with it:
   //   { mode: 'move', start: [x, y], dx, dy, moved }  dragging the selection
   //   { mode: 'box', x0, y0, x1, y1, additive, base } dragging a selection box
@@ -92,6 +105,7 @@ export default function Whiteboard({
     // The Select tool sets the cursor directly; give the other tools theirs back.
     if (liveRef.current) liveRef.current.style.cursor = '';
     dragRef.current = null;
+    eraserHoverRef.current = null;
   }, [tool]);
   const baseOpts = () => ({ theme: themeRef.current });
   const liveOpts = () => ({ preview: true, theme: themeRef.current });
@@ -176,6 +190,22 @@ export default function Whiteboard({
     if (stillFading) scheduleLiveRender();
 
     if (toolRef.current === 'select') paintSelection(ctx);
+    if (toolRef.current === 'strokeEraser') paintStrokeEraser(ctx);
+  }
+
+  // The circle showing what the stroke eraser will reach.
+  function paintStrokeEraser(ctx) {
+    const at = eraserHoverRef.current;
+    if (!at) return;
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(at[0], at[1], strokeEraserRadius(), 0, Math.PI * 2);
+    ctx.fillStyle = strokeEraseRef.current ? 'rgba(239, 68, 68, 0.12)' : 'rgba(100, 116, 139, 0.08)';
+    ctx.strokeStyle = strokeEraseRef.current ? 'rgba(239, 68, 68, 0.75)' : 'rgba(100, 116, 139, 0.7)';
+    ctx.lineWidth = 1.5;
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
   }
 
   // Selected lines while being dragged, the dashed box around the selection,
@@ -219,11 +249,52 @@ export default function Whiteboard({
 
   // The base layer, minus the selected lines while they are being dragged
   // (they are drawn moving on the live layer instead).
+  // Also hides lines the stroke eraser has touched during the current swipe.
   function redrawBase() {
     const drag = dragRef.current;
     const lifted = drag?.mode === 'move' && drag.moved ? selectedRef.current : null;
-    const list = lifted ? strokesRef.current.filter((s) => !lifted.has(s.id)) : strokesRef.current;
+    const erased = strokeEraseRef.current?.ids;
+    const hidden = (s) => lifted?.has(s.id) || erased?.has(s.id);
+    const list = lifted || erased?.size ? strokesRef.current.filter((s) => !hidden(s)) : strokesRef.current;
     redraw(baseRef.current, sizeRef.current, list, baseOpts());
+  }
+
+  // ----- Stroke eraser: drag across lines to delete them whole -----
+
+  function strokeEraserRadius() {
+    return Math.max(STROKE_ERASER_MIN_RADIUS, sizeValueRef.current * 1.5);
+  }
+
+  function eraseAlong(from, to) {
+    const swipe = strokeEraseRef.current;
+    const remaining = strokesRef.current.filter((s) => !swipe.ids.has(s.id));
+    const touched = strokesTouchedAlong(remaining, from, to, strokeEraserRadius());
+    swipe.last = to;
+    if (touched.length === 0) return;
+    for (const s of touched) swipe.ids.add(s.id);
+    redrawBase(); // they disappear right away; everyone else sees it on release
+  }
+
+  function startStrokeErase(point) {
+    strokeEraseRef.current = { last: point, ids: new Set() };
+    eraserHoverRef.current = point;
+    eraseAlong(point, point);
+    scheduleLiveRender();
+  }
+
+  function moveStrokeErase(point) {
+    eraserHoverRef.current = point;
+    if (strokeEraseRef.current) eraseAlong(strokeEraseRef.current.last, point);
+    scheduleLiveRender();
+  }
+
+  function finishStrokeErase() {
+    const swipe = strokeEraseRef.current;
+    if (!swipe) return;
+    strokeEraseRef.current = null;
+    if (swipe.ids.size > 0) onEraseStrokes?.([...swipe.ids]);
+    else redrawBase();
+    scheduleLiveRender();
   }
 
   function liveStrokes() {
@@ -473,6 +544,10 @@ export default function Whiteboard({
       startSelect(point, event.shiftKey);
       return;
     }
+    if (tool === 'strokeEraser') {
+      startStrokeErase(point);
+      return;
+    }
     if (tool === 'laser') {
       startLaser(point);
       return;
@@ -484,6 +559,10 @@ export default function Whiteboard({
   function handlePointerMove(event) {
     if (tool === 'select') {
       moveSelect(getPoint(event, event.currentTarget), event.currentTarget);
+      return;
+    }
+    if (tool === 'strokeEraser') {
+      moveStrokeErase(getPoint(event, event.currentTarget));
       return;
     }
     if (laserStrokeRef.current) {
@@ -521,7 +600,14 @@ export default function Whiteboard({
     onStrokeComplete(stroke);
   }
 
+  function handlePointerLeave() {
+    if (strokeEraseRef.current) return; // still erasing (pointer is captured)
+    eraserHoverRef.current = null;
+    scheduleLiveRender();
+  }
+
   function handlePointerEnd() {
+    finishStrokeErase();
     finishSelect();
     finishLaser();
     finishStroke();
@@ -554,6 +640,7 @@ export default function Whiteboard({
         onPointerUp={handlePointerEnd}
         onPointerCancel={handlePointerEnd}
         onLostPointerCapture={handlePointerEnd}
+        onPointerLeave={handlePointerLeave}
       />
       {selectionBar && !isDragging && (
         <div
